@@ -146,13 +146,12 @@ export async function GET(
     enableBlurBg: true
   };
 
-  // Twichify Desktop prioritaire s'il est ouvert. En pause, on repasse sur l'API Spotify quand elle est configurée
-  // (écoute possible sur un autre appareil).
+  // Twichify Desktop reste prioritaire tant qu'il envoie un état récent, y compris en pause.
+  // Après fermeture ou arrêt de l'envoi, l'API Spotify reprend le relais.
   const latest = await DesktopNowPlaying.findOne({ user: user._id }).lean<any>();
   const desktop =
     latest &&
-    Date.now() - new Date(latest.updatedAt).getTime() < DESKTOP_FRESH_MS &&
-    (latest.isPlaying || !user.spotifyRefreshToken)
+    Date.now() - new Date(latest.updatedAt).getTime() < DESKTOP_FRESH_MS
       ? latest
       : null;
   const source = desktop ? "desktop" : "spotify";
