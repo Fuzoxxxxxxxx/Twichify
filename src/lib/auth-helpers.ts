@@ -6,6 +6,7 @@ import User from "@/models/User";
 import { isStaffRole, hasPermission, Permission } from "@/lib/roles";
 import { getCurrentSessionToken } from "@/lib/session-cookie";
 import clientPromise from "@/lib/mongodb";
+import { authenticateDesktop } from "@/lib/desktop-auth";
 
 const SESSION_TOUCH_INTERVAL_MS = 60 * 60 * 1000; // 1h : évite d'écrire en base à chaque requête
 
@@ -51,6 +52,18 @@ export async function getSessionUser() {
   const user = await User.findOne({ email: session.user.email });
   if (user) await touchCurrentSession();
   return user;
+}
+
+/**
+ * Utilisateur d'une requête : session web (cookie) en priorité, sinon jeton d'un ordinateur Twichify Desktop
+ * (Authorization: Bearer tfd_…). À n'utiliser que pour les routes que l'application Desktop doit pouvoir appeler.
+ */
+export async function getRequestUser(req: Request) {
+  const sessionUser = await getSessionUser();
+  if (sessionUser) return sessionUser;
+
+  const desktop = await authenticateDesktop(req);
+  return desktop?.user ?? null;
 }
 
 export async function requireStaff() {

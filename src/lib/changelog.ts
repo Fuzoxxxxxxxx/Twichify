@@ -12,6 +12,14 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "3.20.0",
+    date: "24/12/2026",
+    title: "Twichify Desktop alimente le widget musique",
+    changes: [
+      { type: "new", text: "Quand Twichify Desktop est ouvert, la musique Spotify jouée sur ton PC est envoyée à ton widget musique, même sans clés d'API Spotify. L'application fermée, le widget repasse sur l'API Spotify si elle est configurée." },
+    ],
+  },
+  {
     version: "3.19.0",
     date: "15/11/2026",
     title: "Mobile, retours sur l'aide et suivi du bandeau",

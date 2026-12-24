@@ -7,6 +7,7 @@ import { decrypt } from "@/lib/crypto";
 import { findUserByWidgetRef } from "@/lib/widget-token";
 import { recordApiCall } from "@/lib/passive-health";
 import { noteWidgetSeen } from "@/lib/widget-seen";
+import DesktopNowPlaying from "@/models/DesktopNowPlaying";
 
 export const dynamic = 'force-dynamic';
 export const revalidate = 0;
@@ -62,6 +63,26 @@ interface ListenBufferEntry {
 const listenBuffer = new Map<string, ListenBufferEntry>();
 const MAX_POLL_GAP_MS = 10_000; // au-delà, le widget était fermé ou en veille : ce temps n'est pas compté
 const STATS_FLUSH_MS = 15_000; // intervalle maximal entre deux écritures des stats en base
+
+// Twichify Desktop envoie son état toutes les 5 s : au-delà de ce délai, il est considéré fermé.
+const DESKTOP_FRESH_MS = 15_000;
+// Pochette vide (GIF 1×1) quand Desktop n'en a pas.
+const NO_COVER = "data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7";
+
+// Même forme que la réponse currently-playing de Spotify, pour réutiliser le traitement (dont les statistiques).
+// Pas d'image dans `item` : les data URI ne doivent pas finir dans l'historique d'écoute.
+function desktopResponse(d: any): { status: number; data: any } {
+  const elapsed = d.isPlaying ? Date.now() - new Date(d.updatedAt).getTime() : 0;
+  const progress = d.positionMs + elapsed;
+  return {
+    status: 200,
+    data: {
+      is_playing: d.isPlaying,
+      progress_ms: d.durationMs > 0 ? Math.min(d.durationMs, progress) : progress,
+      item: { name: d.title, artists: [{ name: d.artist }], album: { images: [] }, duration_ms: d.durationMs },
+    },
+  };
+}
 
 async function getAccessToken(userId: string, refreshToken: string, clientId: string, clientSecret: string) {
   const cached = tokenCache.get(userId);
@@ -125,28 +146,40 @@ export async function GET(
     enableBlurBg: true
   };
 
+  // Twichify Desktop prioritaire s'il est ouvert. En pause, on repasse sur l'API Spotify quand elle est configurée
+  // (écoute possible sur un autre appareil).
+  const latest = await DesktopNowPlaying.findOne({ user: user._id }).lean<any>();
+  const desktop =
+    latest &&
+    Date.now() - new Date(latest.updatedAt).getTime() < DESKTOP_FRESH_MS &&
+    (latest.isPlaying || !user.spotifyRefreshToken)
+      ? latest
+      : null;
+  const source = desktop ? "desktop" : "spotify";
+
   // Sans jeton Spotify : on renvoie quand même les réglages (le mode test des widgets en a besoin).
-  if (!user.spotifyRefreshToken) {
+  if (!desktop && !user.spotifyRefreshToken) {
     return NextResponse.json({ isPlaying: false, source: "spotify", settings: user.widgetSettings || defaultSettings });
   }
 
-  const decryptedRefreshToken = decrypt(user.spotifyRefreshToken);
-  const decryptedClientId = decrypt(user.spotifyClientId);
-  const decryptedClientSecret = decrypt(user.spotifyClientSecret);
-
-  try {
+  const fetchSpotify = async () => {
     const accessToken = await getAccessToken(
       uid,
-      decryptedRefreshToken || "",
-      decryptedClientId || "",
-      decryptedClientSecret || ""
+      decrypt(user.spotifyRefreshToken) || "",
+      decrypt(user.spotifyClientId) || "",
+      decrypt(user.spotifyClientSecret) || ""
     );
 
-    const trackResponse = await axios.get("https://api.spotify.com/v1/me/player/currently-playing", {
+    const response = await axios.get("https://api.spotify.com/v1/me/player/currently-playing", {
       headers: { Authorization: `Bearer ${accessToken}` }
     });
     // Mesure passive : appel réel abouti (Spotify a répondu).
     recordApiCall("Spotify API", true);
+    return response;
+  };
+
+  try {
+    const trackResponse: { status: number; data: any } = desktop ? desktopResponse(desktop) : await fetchSpotify();
 
     // CORRECTION PAUSE : On vérifie si Spotify dit explicitement que ça ne joue pas
     if (
@@ -157,7 +190,7 @@ export async function GET(
     ) {
       const payload = { 
         isPlaying: false,
-        source: "spotify",
+        source,
         settings: user.widgetSettings || defaultSettings 
       };
       trackCache.set(userId, { expiresAt: Date.now() + TRACK_CACHE_MS, payload });
@@ -262,10 +295,10 @@ export async function GET(
       isPlaying: trackResponse.data.is_playing,
       title: item.name,
       artist: item.artists.map((a: any) => a.name).join(", "),
-      albumImageUrl: item.album.images[0].url,
+      albumImageUrl: desktop ? desktop.cover || NO_COVER : item.album.images[0].url,
       progressMs: trackResponse.data.progress_ms,
       durationMs: item.duration_ms,
-      source: "spotify",
+      source,
       settings: user.widgetSettings || defaultSettings
     };
     trackCache.set(userId, { expiresAt: Date.now() + TRACK_CACHE_MS, payload });

@@ -40,6 +40,7 @@ import { useToast, ToastDisplay } from "@/components/dashboard/useToast";
 import { useDialog } from "@/components/DialogProvider";
 import { ROLE_LABELS } from "@/lib/roles";
 import { describeUserAgent } from "@/lib/user-agent";
+import DesktopDevices from "@/components/dashboard/DesktopDevices";
 
 const CONFIRM_WORD = "SUPPRIMER";
 
@@ -615,6 +616,8 @@ export default function DashboardAccount() {
       {/* SÉCURITÉ & RÉGLAGES */}
       <section className="acc-fade space-y-4" style={{ animationDelay: "120ms" }}>
         <h2 className="font-display text-lg font-bold tracking-tight text-white">Sécurité & réglages</h2>
+
+        <DesktopDevices />
 
         {/* Sessions actives */}
         <div className="rounded-2xl border border-white/10 bg-white/[0.02] p-6">
