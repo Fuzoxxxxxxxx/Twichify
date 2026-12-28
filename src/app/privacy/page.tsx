@@ -81,6 +81,15 @@ const DATA_GROUPS: { label: string; rows: DataRow[] }[] = [
         retention: "Jusqu'à la suppression du compte",
       },
       {
+        data: "Twichify Desktop (application Windows)",
+        detail:
+          "Nom de l'ordinateur autorisé et, pour les sources audio que vous autorisez : morceau en cours (titre, artiste, album, pochette, progression) et historique d'écoute enregistré sur ce PC",
+        purpose: "Alimenter votre widget musique et vos statistiques",
+        retention:
+          "Morceau en cours : 24 heures ; historique et pochettes : 180 jours ; ordinateur : jusqu'à sa révocation ; tout est supprimé avec le compte",
+        optional: true,
+      },
+      {
         data: "Session",
         detail: "Cookie de session strictement nécessaire",
         purpose: "Maintenir votre connexion",

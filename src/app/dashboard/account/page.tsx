@@ -40,7 +40,6 @@ import { useToast, ToastDisplay } from "@/components/dashboard/useToast";
 import { useDialog } from "@/components/DialogProvider";
 import { ROLE_LABELS } from "@/lib/roles";
 import { describeUserAgent } from "@/lib/user-agent";
-import DesktopDevices from "@/components/dashboard/DesktopDevices";
 
 const CONFIRM_WORD = "SUPPRIMER";
 
@@ -617,7 +616,19 @@ export default function DashboardAccount() {
       <section className="acc-fade space-y-4" style={{ animationDelay: "120ms" }}>
         <h2 className="font-display text-lg font-bold tracking-tight text-white">Sécurité & réglages</h2>
 
-        <DesktopDevices />
+        <Link
+          href="/dashboard/desktop"
+          className="flex items-center justify-between gap-4 rounded-2xl border border-white/10 bg-white/[0.02] p-5 transition-colors hover:border-white/20 hover:bg-white/[0.04] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-purple-400"
+        >
+          <div className="flex items-center gap-3">
+            <Monitor size={18} className="text-purple-300" />
+            <div>
+              <p className="text-sm font-semibold text-white">Twichify Desktop</p>
+              <p className="text-sm text-zinc-400">Gérer les ordinateurs autorisés et les préférences Desktop.</p>
+            </div>
+          </div>
+          <ExternalLink size={15} className="text-zinc-500" />
+        </Link>
 
         {/* Sessions actives */}
         <div className="rounded-2xl border border-white/10 bg-white/[0.02] p-6">

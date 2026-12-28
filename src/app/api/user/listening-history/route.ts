@@ -11,6 +11,7 @@ const MIN_MS_PLAYED = 15_000; // ignore les écoutes de moins de 15 s (skips) da
 const SESSION_GAP_MS = 30 * 60_000; // plus de 30 min sans musique = nouvelle session d'écoute
 const SESSION_DOCS_CAP = 30_000; // borne le calcul des sessions sur les très gros historiques
 const DEFAULT_TZ = "Europe/Paris";
+const ACTIVE_TRACK_WINDOW_MS = 30_000; // lastPollAt est persisté au plus toutes les 15 s pendant la lecture
 
 async function connect() {
   if (mongoose.connection.readyState !== 1) {
@@ -107,7 +108,10 @@ export async function GET(req: Request) {
   }
 
   await connect();
-  const user = await User.findOne({ email: session.user.email }, "_id");
+  const user = await User.findOne(
+    { email: session.user.email },
+    "_id listeningStats.lastTrackKey listeningStats.lastPollAt"
+  );
   if (!user) return NextResponse.json({ error: "Utilisateur non trouvé" }, { status: 404 });
 
   const { searchParams } = new URL(req.url);
@@ -118,6 +122,14 @@ export async function GET(req: Request) {
   const limit = Math.min(Math.max(Number(searchParams.get("limit")) || 20, 1), 100);
 
   const now = new Date();
+  const lastPollAtMs = user.listeningStats?.lastPollAt?.getTime();
+  const activeTrackKey =
+    user.listeningStats?.lastTrackKey &&
+    lastPollAtMs !== undefined &&
+    now.getTime() - lastPollAtMs <= ACTIVE_TRACK_WINDOW_MS
+      ? user.listeningStats.lastTrackKey
+      : null;
+
   const since = periodMs ? new Date(now.getTime() - periodMs) : null;
   // Période précédente de même durée, pour les comparaisons (inexistante pour « tout »).
   const previousSince = since && periodMs ? new Date(since.getTime() - periodMs) : null;
@@ -132,14 +144,17 @@ export async function GET(req: Request) {
     const [recent, topTracks, topArtists, heat, dailyAll, facet, skipped, previousTotals, sessionDocs, first, periodArtists] =
       await Promise.all([
         // Liste récente, sans filtrer les skips : l'utilisateur veut voir ce qui a réellement défilé.
-        TrackHistory.find(match, "title artist albumImageUrl playedAt msPlayed").sort({ playedAt: -1 }).limit(limit).lean(),
+        TrackHistory.find(match, "title artist albumImageUrl playedAt msPlayed")
+          .sort({ playedAt: -1 })
+          .limit(limit + (activeTrackKey ? 1 : 0))
+          .lean(),
 
         TrackHistory.aggregate([
           { $match: matchPlayed },
           {
             $group: {
               _id: { title: "$title", artist: "$artist" },
-              albumImageUrl: { $last: "$albumImageUrl" },
+              albumImageUrl: { $max: "$albumImageUrl" },
               plays: { $sum: 1 },
               msPlayed: { $sum: "$msPlayed" },
               lastPlayedAt: { $max: "$playedAt" },
@@ -154,7 +169,7 @@ export async function GET(req: Request) {
           {
             $group: {
               _id: "$artist",
-              albumImageUrl: { $last: "$albumImageUrl" }, // pas d'image d'artiste stockée : on prend la pochette la plus récente
+              albumImageUrl: { $max: "$albumImageUrl" }, // pas d'image d'artiste stockée : on conserve une pochette disponible
               plays: { $sum: 1 },
               msPlayed: { $sum: "$msPlayed" },
               tracks: { $addToSet: "$title" },
@@ -218,6 +233,12 @@ export async function GET(req: Request) {
         since ? TrackHistory.distinct("artist", matchPlayed) : Promise.resolve([] as string[]),
       ]);
 
+    const recentEntries = [...recent];
+    if (activeTrackKey) {
+      const activeIndex = recentEntries.findIndex((entry) => `${entry.title}|${entry.artist}` === activeTrackKey);
+      if (activeIndex !== -1) recentEntries.splice(activeIndex, 1);
+    }
+
     /* ── Totaux et comparaison ── */
     const totalsRow = facet[0]?.totals?.[0];
     const totals = {
@@ -267,7 +288,7 @@ export async function GET(req: Request) {
       const top = newArtists.length
         ? await TrackHistory.aggregate([
             { $match: { ...matchPlayed, artist: { $in: newArtists } } },
-            { $group: { _id: "$artist", plays: { $sum: 1 }, albumImageUrl: { $last: "$albumImageUrl" } } },
+            { $group: { _id: "$artist", plays: { $sum: 1 }, albumImageUrl: { $max: "$albumImageUrl" } } },
             { $sort: { plays: -1 } },
             { $limit: 5 },
           ])
@@ -300,7 +321,7 @@ export async function GET(req: Request) {
         capped: sessionDocs.length >= SESSION_DOCS_CAP,
       },
       discoveries,
-      recent: recent.map((r) => ({
+      recent: recentEntries.slice(0, limit).map((r) => ({
         title: r.title,
         artist: r.artist,
         albumImageUrl: r.albumImageUrl,

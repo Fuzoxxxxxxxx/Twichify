@@ -4,9 +4,10 @@ import { useSession } from "next-auth/react";
 import { useState, useEffect, useCallback, useRef, type CSSProperties } from "react";
 import {
   Layout, Type, Image as ImageIcon, Music, Zap, Clock, RotateCw, Sparkles, Palette, Eye, EyeOff,
-  BarChart3, Timer, Activity, RefreshCw, Play, Sliders, Save, Check,
+  BarChart3, Timer, Activity, RefreshCw, Play, Sliders, Save, Check, Radio,
 } from "lucide-react";
 import { PageHeader, SliderRow, DashboardLoading, DashboardLoadError } from "@/components/dashboard/DashboardUI";
+import MusicSourcePriorityEditor from "@/components/dashboard/MusicSourcePriorityEditor";
 import { useToast, ToastDisplay } from "@/components/dashboard/useToast";
 import UnsavedChangesBar, { useUnsavedChangesGuard } from "@/components/dashboard/UnsavedChangesBar";
 import { useWidgetToken } from "@/components/dashboard/useWidgetToken";
@@ -29,8 +30,9 @@ import {
   resolveFont,
   type FontCategory,
 } from "@/lib/widget-fonts";
+import { normalizeMusicSourcePriority, type MusicSourceId } from "@/lib/music-source-priority";
 
-type TabId = "apparence" | "elements" | "animation" | "comportement";
+type TabId = "apparence" | "elements" | "animation" | "comportement" | "sources";
 type Tone = "violet" | "emerald" | "cyan" | "amber";
 
 // Styles d'un bouton interrupteur selon sa couleur (mêmes codes couleur que la page du widget chat).
@@ -100,6 +102,7 @@ export default function DashboardDesign() {
 
   const [tab, setTab] = useState<TabId>("apparence");
 
+  const [sourcePriority, setSourcePriority] = useState<MusicSourceId[]>(["desktop", "spotify"]);
   const [layout, setLayout] = useState("default");
   const [fontFamily, setFontFamily] = useState("font-sans");
   const [showCover, setShowCover] = useState(true);
@@ -127,6 +130,11 @@ export default function DashboardDesign() {
   // Première réponse de la route now-playing : évite d'afficher d'abord un morceau d'exemple dans l'aperçu.
   const [previewLoaded, setPreviewLoaded] = useState(false);
   const [fontCategory, setFontCategory] = useState<FontCategory | "all">("all");
+  useEffect(() => {
+    if (new URLSearchParams(window.location.search).get("tab") === "sources") {
+      setTab("sources");
+    }
+  }, []);
   // Modifications non enregistrées : on compare les réglages actuels à un instantané pris au chargement puis à chaque sauvegarde.
   const [savedSnapshot, setSavedSnapshot] = useState<string | null>(null);
   const [loadTick, setLoadTick] = useState(0);
@@ -141,6 +149,7 @@ export default function DashboardDesign() {
 
   // ── Modifications non enregistrées ──
   const snapshot = JSON.stringify({
+    sourcePriority,
     layout, fontFamily, showCover, showProgress, showTimestamp, showArtist, isRotating, enableGlow, enableBlurBg,
     accentColor, borderRadius, bgOpacity, blurAmount, showEqualizer, autoHide, autoHideSeconds,
     animationStyle, animationSpeed, trackChangeAnimation, glowPulse,
@@ -159,6 +168,7 @@ export default function DashboardDesign() {
   const discard = () => {
     if (!savedSnapshot) return;
     const s = JSON.parse(savedSnapshot);
+    setSourcePriority(normalizeMusicSourcePriority(s.sourcePriority));
     setLayout(s.layout);
     setFontFamily(s.fontFamily);
     setShowCover(s.showCover);
@@ -199,6 +209,7 @@ export default function DashboardDesign() {
         const data = await res.json();
         if (data.widgetSettings) {
           const s = data.widgetSettings;
+          setSourcePriority(normalizeMusicSourcePriority(s.sourcePriority));
           setLayout(s.layout || "default");
           setFontFamily(s.fontFamily || "font-sans");
           setShowCover(s.showCover !== false);
@@ -263,6 +274,7 @@ export default function DashboardDesign() {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
+          sourcePriority,
           layout, fontFamily, showCover, showProgress, showTimestamp, showArtist,
           isRotating, enableGlow, enableBlurBg, accentColor, borderRadius, bgOpacity, blurAmount,
           showEqualizer, autoHide, autoHideSeconds: Number(autoHideSeconds) || 10,
@@ -386,6 +398,7 @@ export default function DashboardDesign() {
               { id: "elements", label: "Éléments", icon: Layout },
               { id: "animation", label: "Animation", icon: Zap },
               { id: "comportement", label: "Comportement", icon: Sliders },
+              { id: "sources", label: "Sources", icon: Radio },
             ] as const).map(({ id, label, icon: Icon }) => (
               <button
                 key={id}
@@ -640,6 +653,18 @@ export default function DashboardDesign() {
                   </a>
                 )}
               </div>
+            </div>
+          )}
+
+          {tab === "sources" && (
+            <div className="space-y-6 animate-in fade-in duration-300">
+              <div className="space-y-2">
+                <SectionLabel icon={<Radio size={14} />}>Priorité des sources</SectionLabel>
+                <p className="text-sm leading-relaxed text-zinc-400">
+                  Fais glisser les sources pour les classer, ou utilise les flèches. L&apos;ordre est partagé avec Twichify Desktop.
+                </p>
+              </div>
+              <MusicSourcePriorityEditor value={sourcePriority} onChange={setSourcePriority} disabled={loading} />
             </div>
           )}
         </div>

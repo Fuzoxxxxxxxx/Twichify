@@ -202,8 +202,43 @@ export default function SpotifyWidget() {
   const [testMode, setTestMode] = useState<boolean | null>(null);
   const testSettingsRef = useRef<any>(null);
   const testStartRef = useRef(Date.now());
+
+  // Aperçu intégré (?preview=1, Twichify Desktop) : la page parente envoie les réglages en cours d'édition.
+  // Affichage seulement, rien n'est enregistré ; OBS n'est pas concerné.
+  const [preview, setPreview] = useState(false);
+  const [liveSettings, setLiveSettings] = useState<any>(null);
+  const [previewHidden, setPreviewHidden] = useState(false);
+  const [replayKey, setReplayKey] = useState(0);
+
   useEffect(() => {
-    setTestMode(new URLSearchParams(window.location.search).get("test") === "1");
+    const query = new URLSearchParams(window.location.search);
+    const isPreview = query.get("preview") === "1" && window.parent !== window;
+    setPreview(isPreview);
+    setTestMode(query.get("test") === "1");
+    if (!isPreview) return;
+
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const onMessage = (event: MessageEvent) => {
+      if (event.source !== window.parent) return;
+      const msg = event.data;
+      if (msg?.type === "twichify:settings" && msg.settings && typeof msg.settings === "object") {
+        setLiveSettings(msg.settings);
+      } else if (msg?.type === "twichify:entry") {
+        clearTimeout(timer);
+        setPreviewHidden(false);
+        setReplayKey((n) => n + 1);
+      } else if (msg?.type === "twichify:exit") {
+        clearTimeout(timer);
+        setPreviewHidden(true);
+        timer = setTimeout(() => setPreviewHidden(false), 1800);
+      }
+    };
+    window.addEventListener("message", onMessage);
+    window.parent.postMessage({ type: "twichify:ready" }, "*");
+    return () => {
+      clearTimeout(timer);
+      window.removeEventListener("message", onMessage);
+    };
   }, []);
 
   const [progressMs, setProgressMs] = useState(0);
@@ -242,7 +277,8 @@ export default function SpotifyWidget() {
     }
     try {
       // `?w=1` annonce un vrai chargement du widget (assistant d'installation du dashboard) ; le mode test ne l'envoie pas.
-      const res = await fetch(`/api/spotify/now-playing/${userId}?w=1`, { cache: "no-store" });
+      // L'aperçu n'envoie pas ?w=1 : il ne doit pas compter comme une source OBS en ligne.
+      const res = await fetch(`/api/spotify/now-playing/${userId}${preview ? "" : "?w=1"}`, { cache: "no-store" });
       if (!res.ok) {
         handleFailure();
         return;
@@ -253,7 +289,12 @@ export default function SpotifyWidget() {
         return;
       }
       failingSinceRef.current = null;
-      if (!data || data.isPlaying === false) {
+      if (preview && (!data || data.isPlaying === false)) {
+        // Aperçu sans musique : morceau d'exemple pour pouvoir régler le widget.
+        setTrack(buildTestPayload(0, data?.settings));
+        syncRef.current = null;
+        setProgressMs(TEST_TRACKS[0].startMs);
+      } else if (!data || data.isPlaying === false) {
         setTrack(null);
         syncRef.current = null;
       } else {
@@ -289,7 +330,7 @@ export default function SpotifyWidget() {
     return () => clearInterval(interval);
   }, [userId, testMode]);
 
-  const s = track?.settings || {};
+  const s = liveSettings || track?.settings || {};
   const settings = {
     layout: s.layout || "default",
     fontFamily: s.fontFamily || "font-sans",
@@ -424,9 +465,9 @@ export default function SpotifyWidget() {
         </div>
       )}
       <AnimatePresence mode="wait">
-        {track && track.isPlaying && !autoHidden && fontReady && (
+        {track && track.isPlaying && (preview || !autoHidden) && !previewHidden && fontReady && (
           <PresenceShell
-            key="spotify-static-container"
+            key={`spotify-static-container-${replayKey}`}
             exitMs={exitDurationMs(settings.animationStyle, k)}
             enterAnimation={revealSplit ? undefined : entry}
             exitAnimation={revealSplit ? undefined : exit}

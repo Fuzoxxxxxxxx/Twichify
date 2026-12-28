@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Music } from "lucide-react";
+import Logo from "@/components/Logo";
 
 // Pied de page unique de toutes les pages publiques (accueil, changelog, aide, mentions légales…).
 const LINKS = [
@@ -18,9 +18,7 @@ export default function SiteFooter() {
       <div className="mx-auto max-w-7xl space-y-3 px-6 py-6">
         <div className="flex flex-col items-center justify-between gap-4 text-sm text-zinc-400 sm:flex-row">
           <div className="flex items-center gap-2.5">
-            <span className="flex h-6 w-6 items-center justify-center rounded-md bg-purple-600">
-              <Music size={12} className="text-white" />
-            </span>
+            <Logo size={24} />
             <span className="font-display font-extrabold text-zinc-200">Twichify</span>
             <span>© 2026 Tous droits réservés.</span>
           </div>

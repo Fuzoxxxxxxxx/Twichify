@@ -1,14 +1,14 @@
 import { NextResponse } from "next/server";
-import { getServerSession } from "next-auth/next";
-import { authOptions } from "../../auth/[...nextauth]/route"; // À ajuster selon ton arborescence
+import { getRequestUser } from "@/lib/auth-helpers";
 import mongoose from "mongoose";
 import User from "@/models/User";
 import { isValidFontId, DEFAULT_FONT_ID } from "@/lib/widget-fonts";
 import { sanitizeBotList } from "@/lib/known-bots";
 
+// Accepte la session web (dashboard) OU le jeton d'un ordinateur Twichify Desktop.
 export async function POST(req: Request) {
-  const session = await getServerSession(authOptions);
-  if (!session) return NextResponse.json({ error: "Non autorisé" }, { status: 401 });
+  const user = await getRequestUser(req);
+  if (!user) return NextResponse.json({ error: "Non autorisé" }, { status: 401 });
 
   try {
     // On récupère les paramètres envoyés par le Dashboard pour le widget chat
@@ -43,7 +43,7 @@ export async function POST(req: Request) {
 
     // On met à jour l'objet chatWidgetSettings
     await User.findOneAndUpdate(
-      { email: session.user?.email },
+      { _id: user._id },
       { 
         $set: { 
           "chatWidgetSettings.theme": theme,

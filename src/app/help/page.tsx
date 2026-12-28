@@ -164,6 +164,16 @@ export default function HelpPage() {
         </button>
       </div>
 
+      {/* TWICHIFY DESKTOP */}
+      <div className="mt-4 rounded-2xl border border-white/10 bg-white/[0.02] p-5">
+        <h2 className="text-base font-semibold text-white">Twichify Desktop (Windows)</h2>
+        <p className="mt-1 text-sm leading-relaxed text-zinc-400">
+          L'application Windows alimente le widget musique sans clés d'API Spotify. Si rien ne s'affiche, vérifiez que
+          vous êtes connecté dans l'application et que votre lecteur est autorisé dans « Sources audio ».{" "}
+          <a href="https://github.com/Fuzoxx/TwichifyDesktop/releases/latest/download/TwichifyDesktop-win-Setup.exe" className="text-purple-300 underline">Télécharger l'application</a>
+        </p>
+      </div>
+
       {/* LISTE FAQ */}
       <div ref={listRef} className="mt-10 scroll-mt-24">
         {loading ? (

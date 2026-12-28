@@ -45,8 +45,13 @@ export async function POST(req: Request) {
       ? body.cover
       : null;
 
-  const previous = await DesktopNowPlaying.findOne({ user }).select("title artist cover");
-  const sameTrack = previous && previous.title === title && previous.artist === artist;
+  const album = cleanText(body.album, 300);
+  const previous = await DesktopNowPlaying.findOne({ user }).select("title artist album cover");
+  const sameTrack =
+    previous &&
+    previous.title === title &&
+    previous.artist === artist &&
+    previous.album === album;
 
   await DesktopNowPlaying.updateOne(
     { user },
@@ -54,13 +59,13 @@ export async function POST(req: Request) {
       $set: {
         title,
         artist,
-        album: cleanText(body.album, 300),
+        album,
         cover: cover ?? (sameTrack ? previous.cover : null),
         isPlaying: body.isPlaying === true,
         positionMs: toMs(body.positionMs),
         durationMs: toMs(body.durationMs),
-        updatedAt: new Date(),
       },
+      $currentDate: { updatedAt: true },
     },
     { upsert: true }
   );

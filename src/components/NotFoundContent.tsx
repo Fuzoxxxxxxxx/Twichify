@@ -9,6 +9,7 @@ import ErrorScreen from "@/components/ErrorScreen";
 const KNOWN_ROUTES = [
   "/dashboard",
   "/dashboard/spotify",
+  "/dashboard/desktop",
   "/dashboard/design",
   "/dashboard/chat",
   "/dashboard/stats",

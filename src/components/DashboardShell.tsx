@@ -10,7 +10,7 @@ import { hasPermission, PERMISSIONS } from "@/lib/roles";
 import { LATEST_VERSION } from "@/lib/changelog";
 import ProfileMenu from "@/components/shell/ProfileMenu";
 import {
-  LayoutDashboard, Music, Palette, MessageSquare, Shield, Bot,
+  LayoutDashboard, Music, Palette, MessageSquare, Shield, Bot, Laptop,
   BarChart3, MessageSquareText, ChevronRight, Tv, Megaphone, Lightbulb, History, LifeBuoy, Activity, LogOut, Bell,
 } from "lucide-react";
 import {
@@ -29,6 +29,7 @@ const navGroups: NavGroup[] = [
     label: "Intégrations",
     items: [
       { href: "/dashboard/spotify", label: "Spotify", icon: Music, primary: true },
+      { href: "/dashboard/desktop", label: "Desktop", icon: Laptop },
       { href: "/dashboard/bot", label: "Bot", icon: MessageSquareText },
     ],
   },

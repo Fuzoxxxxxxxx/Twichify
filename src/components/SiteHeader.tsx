@@ -4,7 +4,8 @@ import { useSession } from "next-auth/react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
-import { BellRing, History, LifeBuoy, Menu, Music, Tv, X } from "lucide-react";
+import { BellRing, History, LifeBuoy, Menu, Tv, X } from "lucide-react";
+import Logo from "@/components/Logo";
 
 // Liens de la barre. `match` = préfixes d'URL pour lesquels le lien est surligné
 // (« Aide » reste actif sur les pages de support, qui en dépendent).
@@ -42,9 +43,7 @@ export default function SiteHeader() {
     <header className="sticky top-0 z-40 border-b border-white/5 bg-black/60 backdrop-blur-xl">
       <div className="max-w-6xl mx-auto px-4 sm:px-6 py-3 sm:py-4 flex items-center justify-between">
         <Link href="/" className="flex items-center gap-3 font-black text-xl tracking-wider">
-          <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-purple-500 to-indigo-600 flex items-center justify-center text-white shadow-lg shadow-purple-600/30">
-            <Music size={20} />
-          </div>
+          <Logo size={40} />
           <span className="bg-gradient-to-r from-white via-zinc-200 to-purple-400 bg-clip-text text-transparent">
             Twichify
           </span>

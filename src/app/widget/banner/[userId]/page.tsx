@@ -13,7 +13,25 @@ export default function InfoBannerWidget() {
   const params = useParams();
   const userId = params?.userId as string;
 
-  const [settings, setSettings] = useState<InfoBannerSettings | null>(null);
+  const [serverSettings, setSettings] = useState<InfoBannerSettings | null>(null);
+  // Aperçu Desktop (?preview=1) : réglages en cours d'édition envoyés par la page parente (affichage seulement).
+  const [liveSettings, setLiveSettings] = useState<InfoBannerSettings | null>(null);
+  const [preview, setPreview] = useState(false);
+  const settings = liveSettings ?? serverSettings;
+
+  useEffect(() => {
+    const isPreview = new URLSearchParams(window.location.search).get("preview") === "1" && window.parent !== window;
+    if (!isPreview) return;
+    setPreview(true);
+    const onMessage = (event: MessageEvent) => {
+      if (event.source !== window.parent) return;
+      const msg = event.data;
+      if (msg?.type === "twichify:settings" && Array.isArray(msg.settings?.messages)) setLiveSettings(msg.settings);
+    };
+    window.addEventListener("message", onMessage);
+    window.parent.postMessage({ type: "twichify:ready" }, "*");
+    return () => window.removeEventListener("message", onMessage);
+  }, []);
 
   // Mode test : null tant que l'URL n'est pas lue.
   const [testMode, setTestMode] = useState<boolean | null>(null);
@@ -61,7 +79,7 @@ export default function InfoBannerWidget() {
         }
       `}</style>
 
-      {testMode && (
+      {testMode && !preview && (
         <div className="fixed right-2 top-2 z-50 rounded bg-amber-500/90 px-2 py-0.5 font-mono text-[10px] font-black uppercase tracking-widest text-black">
           Mode test
         </div>

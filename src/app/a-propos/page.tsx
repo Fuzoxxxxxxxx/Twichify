@@ -28,7 +28,7 @@ export const metadata: Metadata = {
   openGraph: {
     title: "À propos de Twichify",
     description:
-      "Un projet indépendant et gratuit : musique Spotify, chat Twitch et bandeau d'information pour votre stream, sans rien installer.",
+      "Un projet indépendant et gratuit : musique Spotify, chat Twitch et bandeau d'information pour votre stream.",
     url: "https://twichify.vercel.app/a-propos",
     siteName: "Twichify",
     type: "website",
@@ -41,7 +41,7 @@ const FOCUS = "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visi
 
 // L'essentiel en un coup d'œil, avant le détail.
 const AT_A_GLANCE = [
-  { label: "Prix", value: "Gratuit. Seule la musique demande Spotify Premium, payé chez Spotify" },
+  { label: "Prix", value: "Gratuit. Spotify Premium n'est demandé que si la musique passe par l'API Spotify" },
   { label: "Projet", value: "Indépendant, porté par une personne à titre non professionnel" },
   { label: "Données", value: "Base de données hébergée dans l'Union européenne" },
 ] as const;
@@ -70,12 +70,12 @@ const PRINCIPLES: { icon: LucideIcon; title: string; desc: string }[] = [
   {
     icon: ShieldCheck,
     title: "Vos clés restent les vôtres",
-    desc: "Pour la musique, vous connectez votre propre application développeur Spotify : ce sont vos identifiants, pas ceux de Twichify.",
+    desc: "Avec Twichify Desktop, aucune clé Spotify n'est nécessaire. Sinon, vous connectez votre propre application développeur : ce sont vos identifiants.",
   },
   {
     icon: Rocket,
-    title: "Rien à installer",
-    desc: "Chaque widget est un lien à coller comme source navigateur dans OBS, Streamlabs ou tout autre logiciel de stream.",
+    title: "Rien d'obligatoire à installer",
+    desc: "Chaque widget est un lien à coller comme source navigateur dans OBS ou Streamlabs. Twichify Desktop, pour Windows, est facultatif.",
   },
   {
     icon: Scale,
@@ -147,6 +147,14 @@ export default function AProposPage() {
           <p>
             Tout se règle depuis un tableau de bord, avec un aperçu en direct à chaque changement. Pas à pas, la{" "}
             <Link href="/help">page d'aide</Link> explique l'installation dans OBS.
+          </p>
+        </LegalSection>
+
+        <LegalSection id="desktop" title="Twichify Desktop" icon={<Rocket size={18} aria-hidden="true" />}>
+          <p>
+            L'application Windows envoie à votre widget la musique jouée par les applications que vous autorisez, permet
+            de régler vos widgets avec un aperçu en direct et complète vos statistiques d'écoute. Elle se
+            <a href="https://github.com/Fuzoxx/TwichifyDesktop/releases/latest/download/TwichifyDesktop-win-Setup.exe" className="text-purple-300 underline"> télécharge ici</a>.
           </p>
         </LegalSection>
 

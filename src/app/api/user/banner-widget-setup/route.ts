@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { getSessionUser } from "@/lib/auth-helpers";
+import { getRequestUser, getSessionUser } from "@/lib/auth-helpers";
 import User from "@/models/User";
 import { sanitizeInfoBanner } from "@/lib/info-banner";
 
@@ -17,8 +17,9 @@ export async function GET() {
 
 // POST : enregistre les réglages. Rien n'est enregistré tel quel : tout passe par sanitizeInfoBanner
 // (bornes, couleurs, police connue, 10 messages de 140 caractères au maximum, logos réduits en PNG, JPEG ou WebP).
+// Accepte la session web OU le jeton d'un ordinateur Twichify Desktop.
 export async function POST(req: Request) {
-  const user = await getSessionUser();
+  const user = await getRequestUser(req);
   if (!user) return NextResponse.json({ error: "Non autorisé" }, { status: 401 });
 
   let body: unknown;

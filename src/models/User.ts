@@ -31,6 +31,10 @@ const UserSchema = new Schema({
 
   // Widget Settings
   widgetSettings: {
+    sourcePriority: {
+      type: [{ type: String, enum: ["desktop", "spotify"] }],
+      default: () => ["desktop", "spotify"],
+    },
     layout: { type: String, default: "default" },
     fontFamily: { type: String, default: "font-sans" },
     accentColor: { type: String, default: "#22c55e" },

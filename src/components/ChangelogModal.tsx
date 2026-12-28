@@ -6,6 +6,7 @@ import { usePathname } from "next/navigation";
 import Link from "next/link";
 import { X, Sparkles, Wrench, Bug, PartyPopper, ChevronDown } from "lucide-react";
 import { CHANGELOG, LATEST_VERSION, ChangeType, ChangelogEntry, getMajorVersion } from "@/lib/changelog";
+import Logo from "@/components/Logo";
 
 const STORAGE_KEY = "twichify_seen_changelog_version";
 
@@ -163,18 +164,18 @@ export default function ChangelogModal() {
         const seenIndex = seen ? CHANGELOG.findIndex((e) => e.version === seen) : -1;
         const latestMajor = getMajorVersion(LATEST_VERSION);
 
-        // Grosse mise à jour : la version que la personne connaissait appartient à une
-        // version majeure antérieure. On récapitule alors tout ce qu'elle a manqué,
-        // plutôt que de ne montrer que le tout dernier correctif.
-        if (seen && seenIndex > -1) {
-          const seenMajor = getMajorVersion(seen);
-          if (latestMajor > seenMajor) {
-            const missedEntries = CHANGELOG.slice(0, seenIndex);
-            setBigRelease({ fromMajor: seenMajor, toMajor: latestMajor, entries: missedEntries });
-            setOpen(true);
-            requestAnimationFrame(() => setVisible(true));
-            return;
-          }
+        // Grosse mise à jour : la dernière version est une version majeure (x.0.0), ou la personne vient d'une version
+        // majeure antérieure. La version vue peut ne plus exister dans l'historique : on ne s'appuie pas sur son index.
+        const seenMajor = seen ? getMajorVersion(seen) : latestMajor;
+        if (LATEST_VERSION.endsWith(".0.0") || latestMajor > seenMajor) {
+          const missedEntries =
+            seenIndex > -1 && latestMajor > seenMajor
+              ? CHANGELOG.slice(0, seenIndex)
+              : CHANGELOG.filter((e) => getMajorVersion(e.version) === latestMajor);
+          setBigRelease({ fromMajor: seenMajor, toMajor: latestMajor, entries: missedEntries });
+          setOpen(true);
+          requestAnimationFrame(() => setVisible(true));
+          return;
         }
 
         // Nombre de versions intermédiaires manquées (hors dernière), pour le lien du pied.
@@ -297,41 +298,68 @@ export default function ChangelogModal() {
           aria-modal="true"
           aria-labelledby="changelog-title"
           onClick={(e) => e.stopPropagation()}
-          className={panelClass("max-w-xl", "border-amber-400/30")}
+          className={panelClass("max-w-4xl", "border-purple-500/40")}
         >
           <style>{sharedStyles}</style>
 
-          <div className="relative shrink-0 px-6 pb-5 pt-7 sm:px-8">
+          <div className="relative shrink-0 overflow-hidden border-b border-white/10 bg-[radial-gradient(ellipse_at_top,rgba(147,51,234,0.4),transparent_70%)] px-6 pb-6 pt-8 text-center sm:px-10 sm:pb-8 sm:pt-10">
             {closeButton}
 
-            <p className="flex items-center gap-2 text-sm font-medium text-amber-300">
+            <div className="flex justify-center">
+              <Logo size={56} />
+            </div>
+            <p className="mt-4 flex items-center justify-center gap-2 text-sm font-semibold uppercase tracking-[0.2em] text-purple-300">
               <PartyPopper size={16} aria-hidden="true" />
               Grosse mise à jour
             </p>
-            <h2 id="changelog-title" className="mt-2 pr-10 font-display text-2xl font-extrabold leading-tight tracking-tight text-white">
-              Twichify passe en version {bigRelease.toMajor}.0
+            <h2 id="changelog-title" className="mt-2 font-display text-3xl font-extrabold leading-tight tracking-tight text-white sm:text-5xl">
+              Twichify <span className="text-purple-400">{bigRelease.toMajor}.0</span>
             </h2>
-            <p className="mt-2 text-sm text-zinc-400">
-              Voici tout ce qui a changé depuis la version {bigRelease.fromMajor}.0 que tu connaissais.
+            <p className="mt-3 text-base text-zinc-300">
+              {(bigRelease.entries.find((e) => e.version === `${bigRelease.toMajor}.0.0`) ?? bigRelease.entries[0]).title}
             </p>
 
-            <ChangeBadges counts={counts} />
+            <div className="flex justify-center">
+              <ChangeBadges counts={counts} />
+            </div>
           </div>
 
           <div className="relative flex min-h-0 flex-1 flex-col">
-            <div ref={scrollRef} onScroll={updateFade} className="min-h-0 flex-1 space-y-2.5 overflow-y-auto px-6 pb-3 pt-1 sm:px-8">
-              {bigRelease.entries.map((entry, i) => (
-                <VersionGroup key={entry.version} entry={entry} defaultOpen={i === 0} />
-              ))}
+            <div ref={scrollRef} onScroll={updateFade} className="min-h-0 flex-1 space-y-3 overflow-y-auto px-6 py-5 sm:px-10">
+              {bigRelease.entries.length === 1 ? (
+                <ul className="grid gap-3 sm:grid-cols-2">
+                  {bigRelease.entries[0].changes.map((c, i) => {
+                    const meta = TYPE_META[c.type];
+                    const Icon = meta.icon;
+                    return (
+                      <li
+                        key={i}
+                        style={{ animationDelay: `${Math.min(100 + i * 60, 600)}ms` }}
+                        className="cl-item rounded-2xl border border-white/10 bg-white/[0.03] p-4"
+                      >
+                        <span className={`inline-flex items-center gap-1.5 rounded-md border px-2 py-0.5 text-xs font-medium ${meta.color}`}>
+                          <Icon size={12} aria-hidden="true" />
+                          {meta.label}
+                        </span>
+                        <p className="mt-2.5 text-sm leading-relaxed text-zinc-200">{c.text}</p>
+                      </li>
+                    );
+                  })}
+                </ul>
+              ) : (
+                bigRelease.entries.map((entry, i) => (
+                  <VersionGroup key={entry.version} entry={entry} defaultOpen={i === bigRelease.entries.length - 1} />
+                ))
+              )}
             </div>
             {fadeEdges}
           </div>
 
-          <div className="relative mt-2 flex shrink-0 items-center justify-between gap-3 border-t border-white/10 px-6 py-4 sm:px-8">
+          <div className="relative flex shrink-0 items-center justify-between gap-3 border-t border-white/10 px-6 py-5 sm:px-10">
             <Link
               href="/changelog"
               onClick={close}
-              className={`rounded text-sm font-medium text-zinc-400 underline-offset-4 transition-colors hover:text-amber-300 hover:underline ${FOCUS}`}
+              className={`rounded text-sm font-medium text-zinc-400 underline-offset-4 transition-colors hover:text-purple-300 hover:underline ${FOCUS}`}
             >
               Voir tout l'historique
             </Link>
@@ -339,7 +367,7 @@ export default function ChangelogModal() {
             <button
               ref={confirmRef}
               onClick={close}
-              className="cursor-pointer rounded-xl bg-amber-500 px-6 py-2.5 text-sm font-semibold text-black outline-none transition-colors hover:bg-amber-400 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-300"
+              className={`cursor-pointer rounded-xl bg-purple-600 px-8 py-3.5 text-base font-semibold text-white transition-colors hover:bg-purple-500 ${FOCUS}`}
             >
               Découvrir
             </button>

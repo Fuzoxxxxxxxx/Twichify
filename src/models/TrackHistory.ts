@@ -10,6 +10,8 @@ const TrackHistorySchema = new Schema(
     albumImageUrl: { type: String, default: null },
     playedAt: { type: Date, default: Date.now },
     msPlayed: { type: Number, default: 0 },
+    // Début de l'écoute côté Twichify Desktop : évite de l'importer deux fois.
+    desktopStartedMs: { type: Number, default: null },
   },
   { timestamps: false }
 );

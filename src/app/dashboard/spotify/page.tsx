@@ -417,9 +417,9 @@ export default function DashboardSpotify() {
     <div className="flex items-start gap-3 rounded-xl border border-amber-500/25 bg-amber-500/[0.06] p-4">
       <Info size={18} className="mt-0.5 shrink-0 text-amber-300" />
       <p className="text-sm leading-relaxed text-zinc-300">
-        <strong className="font-semibold text-amber-200">Spotify Premium obligatoire.</strong> D'après la documentation de
+        <strong className="font-semibold text-amber-200">Spotify Premium obligatoire pour cette méthode.</strong> D'après la documentation de
         Spotify, le propriétaire d'une application en mode développement (c'est-à-dire toi) doit avoir un compte Premium actif,
-        sinon elle ne fonctionne pas.{" "}
+        sinon elle ne fonctionne pas. Twichify Desktop (Windows) n'en a pas besoin.{" "}
         <a
           href="https://developer.spotify.com/documentation/web-api/concepts/quota-modes"
           target="_blank"

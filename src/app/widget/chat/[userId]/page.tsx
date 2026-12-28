@@ -80,7 +80,25 @@ export default function ChatWidget() {
   const userId = params?.userId as string;
 
   const [messages, setMessages] = useState<ChatMessage[]>([]);
-  const [settings, setSettings] = useState<any>(null);
+  const [serverSettings, setSettings] = useState<any>(null);
+  // Aperçu Desktop (?preview=1) : réglages en cours d'édition envoyés par la page parente (affichage seulement).
+  const [liveSettings, setLiveSettings] = useState<any>(null);
+  const [preview, setPreview] = useState(false);
+  const settings = liveSettings ?? serverSettings;
+
+  useEffect(() => {
+    const isPreview = new URLSearchParams(window.location.search).get("preview") === "1" && window.parent !== window;
+    if (!isPreview) return;
+    setPreview(true);
+    const onMessage = (event: MessageEvent) => {
+      if (event.source !== window.parent) return;
+      const msg = event.data;
+      if (msg?.type === "twichify:settings" && msg.settings && typeof msg.settings === "object") setLiveSettings(msg.settings);
+    };
+    window.addEventListener("message", onMessage);
+    window.parent.postMessage({ type: "twichify:ready" }, "*");
+    return () => window.removeEventListener("message", onMessage);
+  }, []);
   const [twitchChannel, setTwitchChannel] = useState<string | null>(null);
   const [badgeMap, setBadgeMap] = useState<Record<string, Record<string, string>>>({});
   const [emoteMap, setEmoteMap] = useState<Record<string, string>>({});
@@ -421,7 +439,7 @@ export default function ChatWidget() {
       className={`h-screen w-screen overflow-hidden relative ${font.className}`}
       style={font.fontFamily ? { fontFamily: font.fontFamily } : undefined}
     >
-      {testMode && (
+      {testMode && !preview && (
         <div className="fixed right-2 top-2 z-50 rounded bg-amber-500/90 px-2 py-0.5 font-mono text-[10px] font-black uppercase tracking-widest text-black">
           Mode test
         </div>

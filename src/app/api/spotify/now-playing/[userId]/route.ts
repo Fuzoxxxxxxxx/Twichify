@@ -8,6 +8,9 @@ import { findUserByWidgetRef } from "@/lib/widget-token";
 import { recordApiCall } from "@/lib/passive-health";
 import { noteWidgetSeen } from "@/lib/widget-seen";
 import DesktopNowPlaying from "@/models/DesktopNowPlaying";
+import { setLastCompletedTrackIfNewer } from "@/lib/listening-stats";
+import { saveCover } from "@/lib/track-cover";
+import { normalizeMusicSourcePriority } from "@/lib/music-source-priority";
 
 export const dynamic = 'force-dynamic';
 export const revalidate = 0;
@@ -72,7 +75,7 @@ const NO_COVER = "data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAA
 // Même forme que la réponse currently-playing de Spotify, pour réutiliser le traitement (dont les statistiques).
 // Pas d'image dans `item` : les data URI ne doivent pas finir dans l'historique d'écoute.
 function desktopResponse(d: any): { status: number; data: any } {
-  const elapsed = d.isPlaying ? Date.now() - new Date(d.updatedAt).getTime() : 0;
+  const elapsed = d.isPlaying ? d.elapsedMs : 0;
   const progress = d.positionMs + elapsed;
   return {
     status: 200,
@@ -139,6 +142,7 @@ export async function GET(
 
   // Ajout de blurAmount dans les valeurs par défaut
   const defaultSettings = {
+    sourcePriority: ["desktop", "spotify"],
     accentColor: "#22c55e",
     borderRadius: "16",
     bgOpacity: "80",
@@ -146,19 +150,37 @@ export async function GET(
     enableBlurBg: true
   };
 
-  // Twichify Desktop reste prioritaire tant qu'il envoie un état récent, y compris en pause.
-  // Après fermeture ou arrêt de l'envoi, l'API Spotify reprend le relais.
-  const latest = await DesktopNowPlaying.findOne({ user: user._id }).lean<any>();
-  const desktop =
-    latest &&
-    Date.now() - new Date(latest.updatedAt).getTime() < DESKTOP_FRESH_MS
-      ? latest
-      : null;
-  const source = desktop ? "desktop" : "spotify";
+  // La source choisie reste prioritaire tant qu'elle est disponible : une pause masque le widget,
+  // elle ne déclenche pas de bascule vers l'autre source.
+  const [latest] = await DesktopNowPlaying.aggregate([
+    { $match: { user: user._id } },
+    {
+      $addFields: {
+        elapsedMs: {
+          $cond: [
+            { $gte: ["$$NOW", "$updatedAt"] },
+            { $subtract: ["$$NOW", "$updatedAt"] },
+            0,
+          ],
+        },
+      },
+    },
+    { $limit: 1 },
+  ]);
+  const desktopFresh = latest && latest.elapsedMs < DESKTOP_FRESH_MS;
+  const sourcePriority = normalizeMusicSourcePriority(user.widgetSettings?.sourcePriority);
+  const availableSources = new Set<string>();
+  if (desktopFresh) availableSources.add("desktop");
+  if (user.spotifyRefreshToken) availableSources.add("spotify");
+  const source =
+    sourcePriority.find((sourceId) => availableSources.has(sourceId)) ??
+    sourcePriority[0] ??
+    "desktop";
+  const desktop = source === "desktop" && desktopFresh ? latest : null;
 
   // Sans jeton Spotify : on renvoie quand même les réglages (le mode test des widgets en a besoin).
   if (!desktop && !user.spotifyRefreshToken) {
-    return NextResponse.json({ isPlaying: false, source: "spotify", settings: user.widgetSettings || defaultSettings });
+    return NextResponse.json({ isPlaying: false, source, settings: user.widgetSettings || defaultSettings });
   }
 
   const fetchSpotify = async () => {
@@ -180,13 +202,76 @@ export async function GET(
   try {
     const trackResponse: { status: number; data: any } = desktop ? desktopResponse(desktop) : await fetchSpotify();
 
+    const endedWithoutTrack =
+      trackResponse.status === 204 ||
+      !trackResponse.data ||
+      !trackResponse.data.item;
+
     // CORRECTION PAUSE : On vérifie si Spotify dit explicitement que ça ne joue pas
     if (
-      trackResponse.status === 204 || 
-      !trackResponse.data || 
-      !trackResponse.data.item || 
+      trackResponse.status === 204 ||
+      !trackResponse.data ||
+      !trackResponse.data.item ||
       trackResponse.data.is_playing === false // <--- DETECTION DE LA PAUSE
     ) {
+      const currentTrackKey = user.listeningStats?.lastTrackKey;
+      if (endedWithoutTrack && currentTrackKey) {
+        const cachedCurrent = activeListenCache.get(uid);
+        let currentListen =
+          cachedCurrent && cachedCurrent.trackKey === currentTrackKey
+            ? await TrackHistory.findById(cachedCurrent.historyId)
+                .select("title artist albumImageUrl playedAt")
+                .lean()
+            : null;
+
+        if (!currentListen) {
+          const latest = await TrackHistory.findOne({ user: user._id })
+            .sort({ playedAt: -1 })
+            .select("title artist albumImageUrl playedAt")
+            .lean();
+
+          if (latest && `${latest.title}|${latest.artist}` === currentTrackKey)
+            currentListen = latest;
+        }
+
+        const now = new Date();
+        const buffer = listenBuffer.get(uid);
+        const lastPollMs =
+          buffer?.lastPollAt ??
+          (user.listeningStats?.lastPollAt ? new Date(user.listeningStats.lastPollAt).getTime() : 0);
+        const elapsedMs = lastPollMs ? now.getTime() - lastPollMs : 0;
+        const pendingMs =
+          (buffer?.pendingMs ?? 0) +
+          (elapsedMs > 0 && elapsedMs < MAX_POLL_GAP_MS ? elapsedMs : 0);
+
+        await User.findByIdAndUpdate(user._id, {
+          ...(pendingMs > 0 && { $inc: { "listeningStats.totalMsListened": pendingMs } }),
+          $set: {
+            "listeningStats.lastPollAt": now,
+            "listeningStats.lastTrackKey": null,
+          },
+        });
+
+        if (currentListen) {
+          if (pendingMs > 0) {
+            await TrackHistory.updateOne(
+              { _id: currentListen._id },
+              { $inc: { msPlayed: pendingMs } }
+            );
+          }
+
+          await setLastCompletedTrackIfNewer(user._id, {
+            title: currentListen.title,
+            artist: currentListen.artist,
+            albumImageUrl: currentListen.albumImageUrl ?? null,
+            playedAt: currentListen.playedAt,
+          });
+        }
+
+        listenBuffer.delete(uid);
+        activeListenCache.delete(uid);
+      }
+
       const payload = { 
         isPlaying: false,
         source,
@@ -219,7 +304,41 @@ export async function GET(
       const pendingMs = (buf?.pendingMs ?? 0) + deltaMs;
 
       const isNewTrack = stats.lastTrackKey !== trackKey;
-      const albumImageUrl = item.album.images[0]?.url || null;
+      // Pochette Desktop : enregistrée à part, seule son adresse va dans l'historique.
+      const albumImageUrl =
+        item.album.images[0]?.url ||
+        (desktop?.cover && isNewTrack
+          ? await saveCover(user._id, desktop.title, desktop.artist || "Artiste inconnu", desktop.cover)
+          : null);
+
+      let previousListen: {
+        _id: mongoose.Types.ObjectId;
+        title: string;
+        artist: string;
+        albumImageUrl?: string | null;
+        playedAt: Date;
+      } | null = null;
+
+      // À l'arrivée d'un nouveau titre, l'écoute précédente devient la dernière écoute terminée.
+      if (isNewTrack && stats.lastTrackKey) {
+        const cachedPrevious = activeListenCache.get(uid);
+        previousListen =
+          cachedPrevious && cachedPrevious.trackKey === stats.lastTrackKey
+            ? await TrackHistory.findById(cachedPrevious.historyId)
+                .select("title artist albumImageUrl playedAt")
+                .lean()
+            : null;
+
+        if (!previousListen) {
+          const latest = await TrackHistory.findOne({ user: user._id })
+            .sort({ playedAt: -1 })
+            .select("title artist albumImageUrl playedAt")
+            .lean();
+
+          if (latest && `${latest.title}|${latest.artist}` === stats.lastTrackKey)
+            previousListen = latest;
+        }
+      }
 
       // Écritures en base espacées : le temps écouté est cumulé en mémoire et n'est écrit qu'à un
       // changement de morceau ou toutes les STATS_FLUSH_MS, au lieu de deux écritures par poll.
@@ -240,16 +359,24 @@ export async function GET(
           $set: {
             "listeningStats.lastPollAt": now,
             "listeningStats.lastTrackKey": trackKey,
-            ...(isNewTrack && {
-              "listeningStats.lastTrack": {
-                title: item.name,
-                artist: item.artists.map((a: any) => a.name).join(", "),
-                albumImageUrl,
-                playedAt: now,
-              },
-            }),
           },
         });
+
+        if (previousListen && `${previousListen.title}|${previousListen.artist}` === stats.lastTrackKey) {
+          if (pendingMs > 0) {
+            await TrackHistory.updateOne(
+              { _id: previousListen._id },
+              { $inc: { msPlayed: pendingMs } }
+            );
+          }
+
+          await setLastCompletedTrackIfNewer(user._id, {
+            title: previousListen.title,
+            artist: previousListen.artist,
+            albumImageUrl: previousListen.albumImageUrl ?? null,
+            playedAt: previousListen.playedAt,
+          });
+        }
 
         // Historique détaillé : une entrée par écoute, avec sa durée cumulée.
         let active = activeListenCache.get(uid);
@@ -265,11 +392,6 @@ export async function GET(
         }
 
         if (isNewTrack || !active) {
-          // Le temps cumulé depuis la dernière écriture appartient surtout au morceau qui vient de se terminer.
-          const previous = activeListenCache.get(uid);
-          if (isNewTrack && previous && pendingMs > 0) {
-            await TrackHistory.findByIdAndUpdate(previous.historyId, { $inc: { msPlayed: pendingMs } });
-          }
           const created = await TrackHistory.create({
             user: user._id,
             title: item.name,

@@ -3,6 +3,7 @@ import mongoose from "mongoose";
 import User from "@/models/User";
 import { getRequestUser } from "@/lib/auth-helpers";
 import { isValidFontId, DEFAULT_FONT_ID } from "@/lib/widget-fonts";
+import { normalizeMusicSourcePriority } from "@/lib/music-source-priority";
 
 // Accepte la session web (dashboard) OU le jeton d'un ordinateur Twichify Desktop.
 export async function POST(req: Request) {
@@ -13,6 +14,7 @@ export async function POST(req: Request) {
     // On récupère TOUTES les clés envoyées par le Dashboard (ajout de enableBlurBg)
     const { 
       layout, 
+      sourcePriority,
       fontFamily, 
       showCover, 
       showProgress, 
@@ -44,6 +46,7 @@ export async function POST(req: Request) {
       { _id: user._id },
       { 
         $set: { 
+          "widgetSettings.sourcePriority": normalizeMusicSourcePriority(sourcePriority),
           "widgetSettings.layout": layout,
           "widgetSettings.fontFamily": isValidFontId(fontFamily) ? fontFamily : DEFAULT_FONT_ID,
           "widgetSettings.showCover": showCover,

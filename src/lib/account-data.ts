@@ -9,6 +9,9 @@ import TrackHistory from "@/models/TrackHistory";
 import FollowerTracking from "@/models/FollowerTracking";
 import ChatSession from "@/models/ChatSession";
 import NotificationModel from "@/models/Notification";
+import TrackCover from "@/models/TrackCover";
+import DesktopNowPlaying from "@/models/DesktopNowPlaying";
+import DesktopDevice from "@/models/DesktopDevice";
 import { decrypt } from "@/lib/crypto";
 import { sanitizeInfoBanner } from "@/lib/info-banner";
 
@@ -279,6 +282,11 @@ export async function deleteUserData(user: any) {
 
   // 3bis. Historique d'écoute détaillé : supprimé avec le reste des données personnelles
   await TrackHistory.deleteMany({ user: userId });
+
+  // Twichify Desktop : pochettes, dernier morceau envoyé et ordinateurs autorisés
+  await TrackCover.deleteMany({ user: userId });
+  await DesktopNowPlaying.deleteMany({ user: userId });
+  await DesktopDevice.deleteMany({ user: userId });
 
   // 3ter. Suivi des départs de followers : instantané et historique supprimés
   await FollowerTracking.deleteMany({ user: userId });

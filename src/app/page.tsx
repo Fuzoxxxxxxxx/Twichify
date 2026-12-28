@@ -6,6 +6,7 @@ import { Tv, Music, MessageSquare, Megaphone, ShieldCheck, Zap, MonitorPlay, Dis
 import Link from "next/link";
 import TermsModal, { type TermsUpdateInfo } from "@/components/TermsModal";
 import SiteHeader from "@/components/SiteHeader";
+import DesktopDownload from "@/components/DesktopDownload";
 import SiteFooter from "@/components/site/SiteFooter";
 import MusicWidgetPreview from "@/components/home/MusicWidgetPreview";
 import ChatWidgetPreview from "@/components/home/ChatWidgetPreview";
@@ -22,7 +23,7 @@ const SECONDARY_BUTTON = `inline-flex items-center justify-center rounded-xl bor
 const steps = [
   {
     title: "Connectez vos comptes",
-    desc: "Liez Twitch en un clic, puis créez une application Spotify gratuite et collez ses clés API. Elles restent les vôtres.",
+    desc: "Liez Twitch en un clic. Pour la musique, utilisez Twichify Desktop sur Windows, ou créez une application Spotify gratuite et collez ses clés API.",
   },
   {
     title: "Choisissez le style",
@@ -43,8 +44,8 @@ const reasons: { icon: LucideIcon; title: string; desc: string }[] = [
   },
   {
     icon: ShieldCheck,
-    title: "Vos propres clés API",
-    desc: "Vous connectez vos identifiants développeur Spotify : vos données restent chez vous.",
+    title: "Vos clés restent les vôtres",
+    desc: "Si vous passez par l'API Spotify, vos identifiants sont chiffrés. Avec Twichify Desktop, aucune clé n'est nécessaire.",
   },
   {
     icon: MonitorPlay,
@@ -93,8 +94,8 @@ const PREREQUISITES: {
   {
     icon: Crown,
     title: "Spotify Premium",
-    tag: "Obligatoire pour la musique",
-    desc: "D'après la documentation de Spotify, le propriétaire d'une application en mode développement doit avoir un compte Premium. Les widgets chat et bandeau n'en ont pas besoin.",
+    tag: "Seulement sans Twichify Desktop",
+    desc: "Pour passer par l'API Spotify, le propriétaire d'une application en mode développement doit avoir un compte Premium. Twichify Desktop, le chat et le bandeau n'en ont pas besoin.",
     link: {
       href: "https://developer.spotify.com/documentation/web-api/concepts/quota-modes",
       label: "Lire la documentation Spotify",
@@ -113,7 +114,7 @@ const FAQ: { question: string; answer: React.ReactNode }[] = [
     question: "Est-ce gratuit ?",
     answer: (
       <>
-        Oui, Twichify est gratuit. Seul le widget musique demande un abonnement : <strong className="font-medium text-zinc-200">Spotify Premium</strong>, payé chez Spotify. Les widgets chat et bandeau ne coûtent rien et n'exigent aucun abonnement.
+        Oui, Twichify est gratuit. <strong className="font-medium text-zinc-200">Spotify Premium</strong>, payé chez Spotify, n'est nécessaire que si le widget musique passe par l'API Spotify. Avec Twichify Desktop, et pour le chat et le bandeau, aucun abonnement n'est demandé.
       </>
     ),
   },
@@ -269,7 +270,7 @@ export default function Home() {
           </div>
 
           <p className="float-in mt-5 max-w-xl text-sm text-zinc-400" style={{ animationDelay: "0.28s" }}>
-            Le widget musique demande un compte Spotify Premium ; les widgets chat et bandeau n'en ont pas besoin.
+            Le widget musique fonctionne avec Twichify Desktop (Windows) ou avec l'API Spotify, qui demande un compte Premium.
           </p>
 
           {/* Les aperçus, séparés : chaque widget est une source OBS à part */}
@@ -382,6 +383,29 @@ export default function Home() {
                 </li>
               ))}
             </ol>
+          </div>
+        </section>
+
+        {/* APPLICATION WINDOWS */}
+        <section aria-labelledby="desktop-title" className="border-t border-white/10">
+          <div className="mx-auto grid max-w-6xl gap-10 px-6 py-24 lg:grid-cols-12">
+            <div className="lg:col-span-5">
+              <h2 id="desktop-title" className={`${displayFont.className} text-3xl font-bold tracking-tight sm:text-4xl`}>
+                Twichify Desktop, pour Windows
+              </h2>
+              <p className="mt-3 max-w-md text-sm leading-relaxed text-zinc-400">
+                L'application lit la musique jouée sur votre PC et l'envoie à votre widget, sans clés d'API Spotify.
+              </p>
+              <div className="mt-6">
+                <DesktopDownload />
+              </div>
+            </div>
+            <ul className="divide-y divide-white/10 border-y border-white/10 text-sm text-zinc-300 lg:col-span-7">
+              <li className="py-4">Choisissez les applications audio prises en compte, et leur priorité.</li>
+              <li className="py-4">Réglez la musique, le chat et le bandeau avec un aperçu en direct.</li>
+              <li className="py-4">Retrouvez votre historique d'écoute et vos pochettes dans les statistiques.</li>
+              <li className="py-4">Laissez-la en arrière-plan pendant le stream, avec lancement au démarrage de Windows.</li>
+            </ul>
           </div>
         </section>
 

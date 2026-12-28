@@ -12,11 +12,18 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
-    version: "3.20.0",
-    date: "24/12/2026",
-    title: "Twichify Desktop alimente le widget musique",
+    version: "4.0.0",
+    date: "27/12/2026",
+    title: "Twichify Desktop et nouveau logo",
     changes: [
-      { type: "new", text: "Quand Twichify Desktop est ouvert, la musique Spotify jouée sur ton PC est envoyée à ton widget musique, même sans clés d'API Spotify. L'application fermée, le widget repasse sur l'API Spotify si elle est configurée." },
+      { type: "new", text: "Twichify Desktop, l'application Windows : la musique jouée sur ton PC alimente ton widget, sans clés d'API Spotify." },
+      { type: "new", text: "Réglages des widgets musique, chat et bandeau directement dans l'application, avec aperçu en direct et liens OBS à copier." },
+      { type: "new", text: "Sources audio au choix, avec un ordre de priorité réglable sur le site et dans l'application." },
+      { type: "new", text: "L'historique d'écoute de l'application et les pochettes rejoignent les statistiques du site, sans compter deux fois la même écoute." },
+      { type: "new", text: "L'application reste dans la zone de notification et peut se lancer avec Windows." },
+      { type: "improved", text: "Nouveau logo Twichify sur le site et dans l'application." },
+      { type: "improved", text: "Connexion de l'application plus claire, avec code de vérification lisible et changement de compte sur la page d'autorisation." },
+      { type: "improved", text: "La page d'accueil et la politique de confidentialité présentent Twichify Desktop. La suppression de compte efface aussi ses données." },
     ],
   },
   {

@@ -2,7 +2,8 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { Music, MoreHorizontal, X, type LucideIcon } from "lucide-react";
+import { MoreHorizontal, X, type LucideIcon } from "lucide-react";
+import Logo from "@/components/Logo";
 
 // Navigation commune au dashboard utilisateur et au panneau admin : même structure, mêmes états,
 // pour que les deux espaces se comportent à l'identique. Chaque shell fournit ses propres groupes de liens.
@@ -33,9 +34,7 @@ export function SidebarBrand({ tag, action }: { tag?: React.ReactNode; action?: 
     <div className="relative border-b border-white/[0.06] px-5 py-5">
       <div className="flex items-center justify-between gap-3">
         <Link href="/" className={`flex items-center gap-3 rounded-lg ${FOCUS}`}>
-          <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-purple-500 to-indigo-600 text-white shadow-lg shadow-purple-900/40">
-            <Music size={18} aria-hidden="true" />
-          </span>
+          <Logo size={36} />
           <span className="font-display text-xl font-extrabold tracking-tight text-white">Twichify</span>
         </Link>
         {action}

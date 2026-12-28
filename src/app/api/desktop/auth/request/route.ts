@@ -26,7 +26,10 @@ export async function GET(req: Request) {
 
   try {
     await connectDb();
-    const request = await DesktopAuthRequest.findOne({ requestId: id, expiresAt: { $gt: new Date() } }, "deviceName appVersion userCode status");
+    const request = await DesktopAuthRequest.findOne(
+      { requestId: id, expiresAt: { $gt: new Date() } },
+      "deviceName appVersion userCode status expiresAt"
+    );
     if (!request) return NextResponse.json({ error: "Demande introuvable ou expirée" }, { status: 404, headers: NO_STORE });
 
     return NextResponse.json(
@@ -35,6 +38,7 @@ export async function GET(req: Request) {
         appVersion: request.appVersion,
         userCode: request.userCode,
         status: request.status,
+        expiresAt: request.expiresAt,
       },
       { headers: NO_STORE }
     );
