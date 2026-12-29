@@ -900,7 +900,7 @@ export default function DashboardChat() {
                 <Shield size={14} className="text-violet-400" /> Surbrillance par rôle
               </h3>
               <p className="-mt-2 text-sm leading-relaxed text-zinc-400">
-                Les messages des rôles activés sont mis en avant avec une bordure et un fond teintés. Priorité : Streamer &gt; Modérateur &gt; VIP &gt; Sub.
+                Les messages des rôles activés ont un bord gauche coloré, sur le fond de ton thème. Priorité : Streamer &gt; Modérateur &gt; VIP &gt; Sub.
               </p>
 
               {([
@@ -1125,13 +1125,8 @@ export default function DashboardChat() {
                     }`}
                     style={{
                       fontSize: `${chatFontSize}px`,
-                      borderColor: highlightColor
-                        ? highlightColor
-                        : ["dark", "neon", "outline"].includes(chatTheme) ? msg.color : "rgba(255,255,255,0.1)",
-                      ...(highlightColor && {
-                        boxShadow: `inset 3px 0 0 0 ${highlightColor}`,
-                        backgroundColor: `${highlightColor}14`,
-                      }),
+                      borderColor: ["dark", "neon", "outline"].includes(chatTheme) ? msg.color : "rgba(255,255,255,0.1)",
+                      ...(highlightColor && { borderLeftColor: highlightColor, borderLeftWidth: 3, borderLeftStyle: "solid" as const }),
                     }}
                   >
                     {showReplies && msg.replyTo && (

@@ -12,6 +12,15 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "4.0.1",
+    date: "29/12/2026",
+    title: "Correctifs du widget chat",
+    changes: [
+      { type: "improved", text: "Les couleurs de rôle ne remplacent plus le thème du chat : elles colorent seulement le bord gauche des messages." },
+      { type: "improved", text: "Chat placé à droite : tous les messages ont maintenant la même largeur." },
+    ],
+  },
+  {
     version: "4.0.0",
     date: "27/12/2026",
     title: "Twichify Desktop et nouveau logo",

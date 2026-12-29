@@ -67,9 +67,9 @@ const TEST_CHAT_MESSAGES: {
 
 const POSITION_CLASSES: Record<string, string> = {
   "bottom-left": "left-4 bottom-4",
-  "bottom-right": "right-4 bottom-4 items-end",
+  "bottom-right": "right-4 bottom-4",
   "top-left": "left-4 top-4",
-  "top-right": "right-4 top-4 items-end",
+  "top-right": "right-4 top-4",
 };
 
 // (le découpage texte / emotes et les classes de thème/animation vivent dans
@@ -482,13 +482,9 @@ export default function ChatWidget() {
               className={`${isCompact ? "px-2.5 py-1.5" : "p-3"} flex flex-col ${isCompact ? "gap-0.5" : "gap-1"} transition-all ${getThemeClasses()} ${getAnimationClasses(msg.removing)}`}
               style={{
                 fontSize: `${settings.fontSize}px`,
-                borderColor: highlightColor
-                  ? highlightColor
-                  : ["dark", "neon", "outline"].includes(settings.theme) ? msg.color : "rgba(255,255,255,0.1)",
-                ...(highlightColor && {
-                  boxShadow: `inset 3px 0 0 0 ${highlightColor}`,
-                  backgroundColor: `${highlightColor}14`,
-                }),
+                borderColor: ["dark", "neon", "outline"].includes(settings.theme) ? msg.color : "rgba(255,255,255,0.1)",
+                // Le rôle ne colore que le bord gauche : le fond et l'ombre du thème sont conservés.
+                ...(highlightColor && { borderLeftColor: highlightColor, borderLeftWidth: 3, borderLeftStyle: "solid" as const }),
               }}
             >
               {settings.showReplies && msg.replyTo && (
