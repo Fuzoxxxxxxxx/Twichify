@@ -714,7 +714,7 @@ export default function DashboardDesign() {
           `}</style>
 
           <div className="relative z-10 flex-1 flex items-center justify-center p-8">
-            <div key={replayKey} className="relative">
+            <div key={replayKey} className={`relative ${layout !== "minimal" && showCover ? "ml-4" : ""}`}>
               {isRevealDefault && showCover && (
                 <div
                   className="absolute z-30"

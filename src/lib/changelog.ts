@@ -19,6 +19,7 @@ export const CHANGELOG: ChangelogEntry[] = [
       { type: "improved", text: "Les couleurs de rôle ne remplacent plus le thème du chat : elles colorent seulement le bord gauche des messages." },
       { type: "improved", text: "Chat placé à droite : tous les messages ont maintenant la même largeur." },
       { type: "improved", text: "La bonne taille de la source OBS du chat est indiquée sur le dashboard." },
+      { type: "improved", text: "Le widget musique dans OBS reprend l'apparence de l'aperçu du dashboard et il est mieux centré." },
     ],
   },
   {

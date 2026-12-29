@@ -408,7 +408,7 @@ export default function SpotifyWidget() {
   // "reveal" en mode horizontal : la carte (ouverture) et la pochette (glissement) ont chacune leur animation.
   // Dans tous les autres cas, l'animation s'applique à l'ensemble carte + pochette.
   const revealSplit = settings.animationStyle === "reveal" && !isMinimal;
-  const coverX = isMinimal ? 0 : -(cardWidth / 2) + 15; // position finale de la pochette par rapport au centre
+  const coverX = isMinimal ? 0 : -(cardWidth / 2) + 40; // position finale de la pochette par rapport au centre (dépasse de 16 px, comme l'aperçu)
   const glowAnimation = settings.enableGlow && settings.glowPulse ? "glow-pulse 3.2s ease-in-out infinite" : undefined;
   // La carte porte l'animation du style "reveal" (entrée ou sortie) et la pulsation du néon ; sinon seule la pulsation.
   const cardAnimationFor = (isPresent: boolean) =>
@@ -416,7 +416,7 @@ export default function SpotifyWidget() {
 
   const formatTime = (ms: number) => {
     const totalSeconds = Math.floor(ms / 1000);
-    const minutes = Math.floor(totalSeconds / 60);
+    const minutes = Math.floor(totalSeconds / 60).toString().padStart(2, "0");
     const seconds = totalSeconds % 60;
     return `${minutes}:${seconds.toString().padStart(2, "0")}`;
   };
@@ -429,25 +429,25 @@ export default function SpotifyWidget() {
   // Barre de progression + temps + égaliseur (commun aux deux layouts)
   const footer =
     settings.showProgress || settings.showEqualizer ? (
-      <div className={`${isMinimal ? "mt-3.5" : "mt-2.5"} w-full space-y-1.5`}>
+      <div className={`${isMinimal ? "mt-2.5" : "mt-2.5"} w-full space-y-1.5`}>
         {settings.showProgress && (
-          <div className={`w-full overflow-hidden rounded-full bg-white/10 ${isMinimal ? "h-1.5" : "h-1"}`}>
+          <div className="h-1.5 w-full overflow-hidden rounded-full bg-white/10">
             <div
               className="h-full"
               style={{
                 backgroundColor: accent,
                 width: `${progressPct}%`,
-                boxShadow: `0 0 8px ${accent}`,
+                boxShadow: `0 0 12px ${accent}`,
                 transition: "width 1s linear, background-color 0.8s ease, box-shadow 0.8s ease",
               }}
             />
           </div>
         )}
         {(showTimes || settings.showEqualizer) && (
-          <div className="grid grid-cols-3 items-center font-mono text-[8px] font-bold italic text-white/40">
-            <span className="justify-self-start">{showTimes ? formatTime(progressMs) : ""}</span>
+          <div className="grid grid-cols-3 items-center font-mono text-[8px] font-black italic tracking-tight text-white/40">
+            <span className="justify-self-start">{showTimes && <span className="rounded bg-black/40 px-1.5 py-0.5">{formatTime(progressMs)}</span>}</span>
             <span className="justify-self-center">{settings.showEqualizer && <Equalizer color={accent} />}</span>
-            <span className="justify-self-end">{showTimes ? formatTime(track?.durationMs ?? 0) : ""}</span>
+            <span className="justify-self-end">{showTimes && <span className="rounded bg-black/40 px-1.5 py-0.5">{formatTime(track?.durationMs ?? 0)}</span>}</span>
           </div>
         )}
       </div>
@@ -472,7 +472,7 @@ export default function SpotifyWidget() {
             enterAnimation={revealSplit ? undefined : entry}
             exitAnimation={revealSplit ? undefined : exit}
             className="relative flex items-center justify-center"
-            style={{ marginTop: hasCoverOverhang ? COVER_COMPACT / 2 : 0 }}
+            style={{ marginTop: hasCoverOverhang ? COVER_COMPACT / 2 : 0, marginLeft: !isMinimal && settings.showCover ? 16 : 0 }}
           >
             {(isPresent) => (
             <>
@@ -493,15 +493,16 @@ export default function SpotifyWidget() {
                   } as CSSProperties)),
                 animation: cardAnimationFor(isPresent),
                 border: "1px solid rgba(255,255,255,0.08)",
-                paddingLeft: isMinimal ? "0" : "85px",
-                paddingTop: hasCoverOverhang ? COVER_COMPACT / 2 + 12 : 0,
+                paddingLeft: isMinimal ? "0" : settings.showCover ? 116 : 16,
+                paddingRight: isMinimal ? 0 : 16,
+                paddingTop: hasCoverOverhang ? 62 : 0,
               }}
             >
               {settings.enableBlurBg && (
                 <div className="absolute inset-0 z-0 overflow-hidden" style={{ borderRadius: `${settings.borderRadius}px` }}>
                   <motion.div
                     initial={false}
-                    animate={{ opacity: 0.6 }}
+                    animate={{ opacity: 1 }}
                     exit={{ opacity: 0 }}
                     transition={{ duration: 0.8, delay: 0.2 }}
                     className="absolute inset-0 transition-all duration-1000"
@@ -509,8 +510,8 @@ export default function SpotifyWidget() {
                       backgroundImage: `url(${track.albumImageUrl})`,
                       backgroundSize: "cover",
                       backgroundPosition: "center",
-                      filter: `blur(${settings.blurAmount}px) brightness(0.4)`,
-                      transform: "scale(1.3)",
+                      filter: `blur(${settings.blurAmount}px) brightness(0.35)`,
+                      transform: "scale(1.2)",
                     }}
                   />
                 </div>
@@ -530,8 +531,8 @@ export default function SpotifyWidget() {
                 exit={{ opacity: 0, y: -6, transition: { duration: 0.25 } }}
                 className={
                   isMinimal
-                    ? `relative z-10 flex shrink-0 flex-col items-center px-5 pb-5 text-center ${hasCoverOverhang ? "pt-1" : "pt-5"}`
-                    : "relative z-10 flex-1 p-4 min-w-0 flex flex-col justify-center"
+                    ? `relative z-10 flex shrink-0 flex-col items-center px-5 pb-5 text-center ${hasCoverOverhang ? "" : "pt-5"}`
+                    : "relative z-10 flex-1 min-w-0 flex flex-col justify-center"
                 }
                 style={isMinimal ? { width: COMPACT_WIDTH } : undefined}
               >
@@ -557,7 +558,7 @@ export default function SpotifyWidget() {
                       text={track.title || ""}
                       center={isMinimal}
                       speed={isMinimal ? 28 : 32}
-                      className={`font-black uppercase italic leading-tight tracking-tighter text-white ${isMinimal ? "text-[15px]" : "text-base"}`}
+                      className="font-black uppercase italic leading-tight tracking-tighter text-white text-base"
                     />
                   </motion.div>
                 </AnimatePresence>
@@ -594,11 +595,7 @@ export default function SpotifyWidget() {
                           ...(isMinimal && { width: COVER_COMPACT, height: COVER_COMPACT }),
                           borderRadius: settings.isRotating ? "999px" : `${Math.max(8, parseInt(settings.borderRadius))}px`,
                           animation: settings.isRotating ? "spin-slow 12s linear infinite" : "none",
-                          boxShadow: isMinimal
-                            ? `0 0 0 4px rgba(10, 12, 18, 0.9), 0 16px 32px rgba(0,0,0,0.65)${
-                                settings.enableGlow ? `, 0 0 28px ${accent}66` : ""
-                              }`
-                            : "0 18px 35px rgba(0,0,0,0.7)",
+                          boxShadow: "0 15px 35px rgba(0,0,0,0.6)",
                         }}
                         alt="Cover"
                       />
