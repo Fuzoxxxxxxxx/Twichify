@@ -354,7 +354,7 @@ export default function DashboardOverview() {
               </StatusPill>
             }
             field={<MaskedField value={chatWidgetUrl} secret={widgetToken} label="Lien du widget chat" />}
-            note="Source navigateur OBS : 1920 × 1080 px, plein écran."
+            note="Source navigateur OBS : 412 × 600 px (pour un chat de 380 px de large : largeur + 32)."
             actions={
               <>
                 <Link href="/dashboard/chat" className={PRIMARY_BTN}>
