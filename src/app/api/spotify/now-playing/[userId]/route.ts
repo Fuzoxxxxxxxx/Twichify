@@ -288,8 +288,19 @@ export async function GET(
     // widget, et alimente l'historique détaillé (TrackHistory) en plus du cumul global.
     try {
       const now = new Date();
-      const trackKey = `${item.name}|${item.artists.map((a: any) => a.name).join(", ")}`;
+      const computedKey = `${item.name}|${item.artists.map((a: any) => a.name).join(", ")}`;
       const stats = user.listeningStats || {};
+
+      // Spotify donne tous les artistes, Desktop parfois le premier seulement : c'est le même morceau,
+      // et changer de source ne doit pas le compter deux fois.
+      const [lastTitle, lastArtist] = (stats.lastTrackKey || "").split(/\|(?=[^|]*$)/);
+      const nextArtist = item.artists.map((a: any) => a.name).join(", ");
+      const sameAsLast =
+        lastTitle === item.name &&
+        !!lastArtist &&
+        !!nextArtist &&
+        (lastArtist.startsWith(nextArtist) || nextArtist.startsWith(lastArtist));
+      const trackKey: string = sameAsLast ? stats.lastTrackKey : computedKey;
 
       // Durée écoulée depuis le dernier poll : mesurée en mémoire quand on la connaît (les écritures en
       // base sont espacées), sinon depuis le dernier poll enregistré en base (1er poll de cette instance).
@@ -343,7 +354,18 @@ export async function GET(
       // Écritures en base espacées : le temps écouté est cumulé en mémoire et n'est écrit qu'à un
       // changement de morceau ou toutes les STATS_FLUSH_MS, au lieu de deux écritures par poll.
       const lastFlushAt = buf?.lastFlushAt ?? 0;
-      const shouldFlush = isNewTrack || now.getTime() - lastFlushAt >= STATS_FLUSH_MS;
+      let shouldFlush = isNewTrack || now.getTime() - lastFlushAt >= STATS_FLUSH_MS;
+
+      // Plusieurs widgets ouverts (OBS, aperçus) voient le changement en même temps : un seul le réserve
+      // en base et crée l'écoute, les autres ne comptent rien sur ce tour.
+      if (isNewTrack) {
+        const claim = await User.updateOne(
+          { _id: user._id, "listeningStats.lastTrackKey": { $ne: trackKey } },
+          { $set: { "listeningStats.lastTrackKey": trackKey, "listeningStats.lastPollAt": now } }
+        );
+        if (claim.modifiedCount === 0) shouldFlush = false;
+      }
+
       listenBuffer.set(uid, {
         lastPollAt: now.getTime(),
         pendingMs: shouldFlush ? 0 : pendingMs,
@@ -383,12 +405,15 @@ export async function GET(
 
         if (!isNewTrack && (!active || active.trackKey !== trackKey)) {
           // Même morceau mais cache vide (une autre instance serveur a pris le relais) : on retrouve son
-          // entrée la plus récente en base plutôt que d'en créer une seconde.
-          const latest = await TrackHistory.findOne({ user: user._id }).sort({ playedAt: -1 }).select("title artist");
-          active =
-            latest && `${latest.title}|${latest.artist}` === trackKey
-              ? { trackKey, historyId: latest._id }
-              : undefined;
+          // entrée récente en base plutôt que d'en créer une seconde (même si une autre écoute a été ajoutée depuis).
+          const latest = await TrackHistory.findOne({
+            user: user._id,
+            title: item.name,
+            playedAt: { $gte: new Date(now.getTime() - 30 * 60_000) },
+          })
+            .sort({ playedAt: -1 })
+            .select("_id");
+          active = latest ? { trackKey, historyId: latest._id } : undefined;
         }
 
         if (isNewTrack || !active) {

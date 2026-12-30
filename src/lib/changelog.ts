@@ -16,6 +16,7 @@ export const CHANGELOG: ChangelogEntry[] = [
     date: "29/12/2026",
     title: "Correctifs du widget chat",
     changes: [
+      { type: "improved", text: "Statistiques : des écoutes ne sont plus comptées deux fois quand plusieurs widgets sont ouverts ou que la source change." },
       { type: "improved", text: "Les couleurs de rôle ne remplacent plus le thème du chat : elles colorent seulement le bord gauche des messages." },
       { type: "improved", text: "Chat placé à droite : tous les messages ont maintenant la même largeur." },
       { type: "improved", text: "La bonne taille de la source OBS du chat est indiquée sur le dashboard." },
