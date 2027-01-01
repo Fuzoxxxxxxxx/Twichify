@@ -16,6 +16,7 @@ export const CHANGELOG: ChangelogEntry[] = [
     date: "29/12/2026",
     title: "Correctifs du widget chat",
     changes: [
+      { type: "improved", text: "Statistiques : l'écoute totale et le nombre de morceaux sont calculés comme les classements (hors écoutes de moins de 15 s), sur le site et dans l'application." },
       { type: "improved", text: "Statistiques : des écoutes ne sont plus comptées deux fois quand plusieurs widgets sont ouverts ou que la source change." },
       { type: "improved", text: "Les couleurs de rôle ne remplacent plus le thème du chat : elles colorent seulement le bord gauche des messages." },
       { type: "improved", text: "Chat placé à droite : tous les messages ont maintenant la même largeur." },

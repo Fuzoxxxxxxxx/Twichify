@@ -23,9 +23,16 @@ export async function GET() {
 
   const stats = user.listeningStats || {};
 
+  // Totaux calculés depuis l'historique, avec la même règle que les classements et les graphiques
+  // (les écoutes de moins de 15 s sont des skips). Ils couvrent les 180 jours conservés.
+  const [totals] = await TrackHistory.aggregate([
+    { $match: { user: user._id, msPlayed: { $gte: 15_000 } } },
+    { $group: { _id: null, msPlayed: { $sum: "$msPlayed" }, plays: { $sum: 1 } } },
+  ]);
+
   return NextResponse.json({
-    totalMsListened: stats.totalMsListened || 0,
-    totalTracksPlayed: stats.totalTracksPlayed || 0,
+    totalMsListened: totals?.msPlayed || 0,
+    totalTracksPlayed: totals?.plays || 0,
     lastTrack: stats.lastTrack || null,
   });
 }

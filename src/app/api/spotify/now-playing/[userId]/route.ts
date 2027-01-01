@@ -282,6 +282,26 @@ export async function GET(
     }
 
     const item = trackResponse.data.item;
+    const payload = {
+      isPlaying: trackResponse.data.is_playing,
+      title: item.name,
+      artist: item.artists.map((a: any) => a.name).join(", "),
+      albumImageUrl: desktop ? desktop.cover || NO_COVER : item.album.images[0].url,
+      progressMs: trackResponse.data.progress_ms,
+      durationMs: item.duration_ms,
+      source,
+      settings: user.widgetSettings || defaultSettings
+    };
+
+    // Desktop uploads completed listens separately; don't count its live widget polls a second time.
+    if (desktop) {
+      trackCache.set(userId, { expiresAt: Date.now() + TRACK_CACHE_MS, payload });
+      return NextResponse.json(payload, {
+        headers: {
+          'Cache-Control': 'no-store, no-cache, must-revalidate, proxy-revalidate',
+        }
+      });
+    }
 
     // ── STATISTIQUES D'ÉCOUTE ──
     // Accumule le temps d'écoute, détecte les changements de morceau à chaque poll du
@@ -437,16 +457,6 @@ export async function GET(
       console.error("Erreur mise à jour statistiques d'écoute:", statsError);
     }
     
-    const payload = {
-      isPlaying: trackResponse.data.is_playing,
-      title: item.name,
-      artist: item.artists.map((a: any) => a.name).join(", "),
-      albumImageUrl: desktop ? desktop.cover || NO_COVER : item.album.images[0].url,
-      progressMs: trackResponse.data.progress_ms,
-      durationMs: item.duration_ms,
-      source,
-      settings: user.widgetSettings || defaultSettings
-    };
     trackCache.set(userId, { expiresAt: Date.now() + TRACK_CACHE_MS, payload });
 
     return NextResponse.json(payload, {
